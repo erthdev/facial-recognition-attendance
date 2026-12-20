@@ -4,7 +4,11 @@ wheel
 numpy
 opencv-python
 pandas
-streamlit
 pytest
 dlib
 face_recognition
+fastapi
+uvicorn[standard]
+pydantic
+python-dotenv
+python-multipart

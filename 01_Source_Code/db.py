@@ -1,4 +1,4 @@
-"""Database layer: the ONLY module that runs SQL.
+"""Database layer: this is the ONLY module that runs SQL.
 
 Run `python 01_Source_Code/db.py init` or `... reset` from the project root.
 """
@@ -32,7 +32,7 @@ def connection(create: bool = False):
         raise DatabaseError("Database file not found")
     try:
         conn = sqlite3.connect(path, timeout=config.DB_TIMEOUT_SECONDS)
-        conn.execute("PRAGMA foreign_keys = ON")   # must run on EVERY connection
+        conn.execute("PRAGMA foreign_keys = ON")   # must run on every connection
     except sqlite3.Error as exc:
         log.error("Cannot open database: %s", exc)
         raise DatabaseError(str(exc)) from exc

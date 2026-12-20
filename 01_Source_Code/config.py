@@ -1,4 +1,5 @@
 """Configuration: every threshold, path and cutoff lives here."""
+
 import logging
 import os
 from datetime import time
@@ -12,8 +13,8 @@ LOG_PATH = PROJECT_ROOT / "app.log"
 DB_TIMEOUT_SECONDS = 10
 
 # --- Recognition rules ---
-MATCH_THRESHOLD = 0.5          # 0.5 strict, 0.6 library default. Tune with your own data.
-DUPLICATE_WINDOW_MIN = 30      # ignore repeat scans of the same person in the same session
+MATCH_THRESHOLD = 0.6          # 0.5 strict, 0.6 library default. Tune with your own data.
+DUPLICATE_WINDOW_MIN = 60      # ignore repeat scans of the same person in the same session
 CLASS_START = time(9, 0)       # Present if scan <= CLASS_START + GRACE_MINUTES, else Late
 GRACE_MINUTES = 15
 
@@ -31,7 +32,9 @@ ENCODING_BYTES = 1024          # 128 float64 values
 
 
 def get_logger(name: str) -> logging.Logger:
-    """Technical details go to app.log; users only see friendly messages."""
+
+    """Technical details go to app.log; users only see friendly messages. (Your Welcome!)"""
+    
     root = logging.getLogger("attendance")
     if not root.handlers:
         root.setLevel(logging.INFO)

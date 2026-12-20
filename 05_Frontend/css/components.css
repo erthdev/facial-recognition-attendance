@@ -40,7 +40,7 @@
 @media (max-width: 900px) { .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }.filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .stats-grid { gap: 9px; }.stat-card { padding: 13px; }.stat-value { font-size: 23px; }.panel { padding: 15px; }.form-grid, .filter-grid { grid-template-columns: 1fr; }.field.full { grid-column: auto; }.form-actions, .filter-actions { align-items: stretch; flex-direction: column; }.filter-note { margin-right: 0; }.table-tools { width: 100%; flex-direction: column; }.search-input { width: 100%; }.panel-header:has(.table-tools) { flex-direction: column; }.pagination { align-items: flex-start; flex-direction: column; gap: 10px; }.camera-controls { flex-direction: column; }.camera-controls .button { width: 100%; } }
 
-/* FaceTrack Biometric Enrollment */
+/* FACETRACK BIOMETRIC ENROLLMENT */
 
 [hidden] {
   display: none !important;

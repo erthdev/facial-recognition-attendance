@@ -1,5 +1,5 @@
 
-# FACETRACK — RUN COMMANDS
+# FACETRACK  (RUN THESE COMMANDS)
 
 PROJECT FOLDER
 
@@ -12,8 +12,7 @@ cd ~/Downloads/Facial-Recognition-Attendance
 
 Open Terminal 1:
 
-python -m uvicorn main:app –app-dir 09_API –reload –host 127.0.0.1 –port
-8000
+python -m uvicorn main:app --app-dir 09_API --reload --host 127.0.0.1 --port 8000
 
 Backend API: http://127.0.0.1:8000
 
@@ -25,7 +24,7 @@ Keep this terminal running.
 
 Open Terminal 2:
 
-python -m http.server 5500 –directory 08_Frontend
+python -m http.server 5500 --directory 08_Frontend
 
 Open the FaceTrack frontend: http://127.0.0.1:5500
 
