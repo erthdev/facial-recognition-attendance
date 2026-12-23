@@ -188,16 +188,28 @@ const FaceTrackAPI = {
     },
 
 
-    /* ---------------------------------------------
-       DASHBOARD
-    --------------------------------------------- */
+    
+/* ---------------------------------------------
+   DASHBOARD
+--------------------------------------------- */
 
-    /**
-     * Retrieve dashboard statistics and recent activity.
-     */
-    getDashboard() {
-        return request("/dashboard");
-    },
+/**
+ * Retrieve dashboard statistics and recent activity.
+ */
+getDashboard() {
+    return request("/dashboard");
+},
+
+
+/**
+ * Retrieve actual attendance overview for a date range.
+ */
+getAttendanceOverview(filters = {}) {
+    return request(
+        `/dashboard/attendance-overview${buildQuery(filters)}`
+    );
+},
+
 
 
     /* ---------------------------------------------

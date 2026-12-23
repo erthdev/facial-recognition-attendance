@@ -103,6 +103,21 @@ def health_check():
 @app.get("/api/dashboard", tags=["dashboard"])
 def get_dashboard():
     return reporting.get_dashboard()
+@app.get("/api/dashboard/attendance-overview", tags=["dashboard"])
+def get_dashboard_attendance_overview(
+    start_date: date,
+    end_date: date
+):
+    if start_date > end_date:
+        raise HTTPException(
+            status_code=422,
+            detail="Start date cannot be later than end date."
+        )
+
+    return reporting.get_attendance_overview(
+        start_date=start_date.isoformat(),
+        end_date=end_date.isoformat()
+    )
 
 
 # ---------- Students / enrollment ----------
@@ -282,12 +297,23 @@ def export_report(
 
 # ---------- Static frontend ----------
 
-# API routes are registered before this root mount. StaticFiles then serves
-# /, /pages/..., /css/..., /js/..., and /assets/... from the frontend directory.
 FRONTEND_DIR = Path(config.PROJECT_ROOT) / "03_Frontend"
-if FRONTEND_DIR.is_dir():
-    app.mount(
-        "/",
-        StaticFiles(directory=str(FRONTEND_DIR), html=True),
-        name="frontend",
+
+if not FRONTEND_DIR.is_dir():
+    raise RuntimeError(
+        f"Frontend directory not found: {FRONTEND_DIR}"
     )
+
+if not (FRONTEND_DIR / "index.html").is_file():
+    raise RuntimeError(
+        f"Frontend index.html not found: {FRONTEND_DIR / 'index.html'}"
+    )
+
+app.mount(
+    "/",
+    StaticFiles(
+        directory=str(FRONTEND_DIR),
+        html=True
+    ),
+    name="frontend"
+)

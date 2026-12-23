@@ -1,6 +1,235 @@
 
 /* FaceTrack Live Dashboard */
 document.addEventListener('DOMContentLoaded', async () => {
+  function localDateString(date) {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+
+    return `${year}-${month}-${day}`;
+}
+
+
+function getCurrentWeekRange() {
+
+    const today = new Date();
+
+    // Monday is the first day of the week.
+    const mondayOffset = (today.getDay() + 6) % 7;
+
+    const monday = new Date(
+        today.getFullYear(),
+        today.getMonth(),
+        today.getDate() - mondayOffset
+    );
+
+    const sunday = new Date(
+        monday.getFullYear(),
+        monday.getMonth(),
+        monday.getDate() + 6
+    );
+
+    return {
+        start_date: localDateString(monday),
+        end_date: localDateString(sunday)
+    };
+}
+
+function renderAttendanceOverview(data) {
+
+    const barsContainer = document.getElementById(
+        'attendanceOverviewBars'
+    );
+
+    const averageDisplay = document.getElementById(
+        'weeklyAttendanceAverage'
+    );
+
+    const activeDaysDisplay = document.getElementById(
+        'weeklyAttendanceActiveDays'
+    );
+
+    const noteDisplay = document.getElementById(
+        'attendanceOverviewNote'
+    );
+
+    if (!barsContainer) return;
+
+
+    const days = Array.isArray(data.days) ? data.days : [];
+
+    const average = Number(data.average_rate) || 0;
+
+    const activeDays = Number(data.active_days) || 0;
+
+    const eligibleStudents = Number(
+        data.eligible_students
+    ) || 0;
+
+
+    // Update average attendance.
+    if (averageDisplay) {
+        averageDisplay.textContent = `${average.toFixed(1)}%`;
+    }
+
+
+    // Show how many days contributed to the average.
+    if (activeDaysDisplay) {
+        activeDaysDisplay.textContent =
+            `${activeDays} active days`;
+    }
+
+
+    // Show the population used in the calculation.
+    if (noteDisplay) {
+
+        noteDisplay.textContent = eligibleStudents
+            ? `Based on ${eligibleStudents} completed enrollments`
+            : 'No completed biometric enrollments yet';
+    }
+
+
+    // Remove the old bars before rendering new ones.
+    barsContainer.replaceChildren();
+
+
+    if (!days.length) {
+
+        const emptyMessage = document.createElement('div');
+
+        emptyMessage.className = 'trend-empty';
+        emptyMessage.textContent =
+            'No attendance data available for this week.';
+
+        barsContainer.appendChild(emptyMessage);
+
+        return;
+    }
+
+
+    // Generate each day's bar using actual attendance data.
+    days.forEach(day => {
+
+        const rate = Math.max(
+            0,
+            Math.min(100, Number(day.rate) || 0)
+        );
+
+        const group = document.createElement('div');
+
+        group.className = 'bar-group';
+
+
+        // Create the bar.
+        const bar = document.createElement('div');
+
+        bar.className = rate > 0
+            ? 'bar'
+            : 'bar bar-muted';
+
+        bar.style.height = `${rate}%`;
+
+
+        // Display the percentage above the bar.
+        const percentage = document.createElement('span');
+
+        percentage.textContent = `${rate.toFixed(0)}%`;
+
+        bar.appendChild(percentage);
+
+
+        // Helpful tooltip when hovering over a bar.
+        bar.title =
+            `${day.date}: ${day.attended_students} of ` +
+            `${eligibleStudents} students attended (${rate.toFixed(1)}%)`;
+
+
+        // Create the weekday label.
+        const label = document.createElement('small');
+
+        label.textContent = day.label;
+
+
+        // Assemble the bar group.
+        group.appendChild(bar);
+        group.appendChild(label);
+
+        barsContainer.appendChild(group);
+
+    });
+
+
+    // Update the chart's accessibility description.
+    const chart = barsContainer.closest('.bar-chart');
+
+    if (chart) {
+        chart.setAttribute(
+            'aria-label',
+            `Weekly attendance rate. Average: ${average.toFixed(1)} percent.`
+        );
+    }
+}
+
+async function loadAttendanceOverview() {
+
+    const barsContainer = document.getElementById(
+        'attendanceOverviewBars'
+    );
+
+    if (!barsContainer) return;
+
+    try {
+
+        // Calculate the current Monday-to-Sunday range.
+        const week = getCurrentWeekRange();
+
+
+        // Retrieve actual attendance overview from Python.
+        const data = await FaceTrackAPI.getAttendanceOverview(
+            week
+        );
+
+
+        // Render the returned data.
+        renderAttendanceOverview(data);
+
+
+    } catch (error) {
+
+        console.error(
+            '[FaceTrack Attendance Overview]',
+            error
+        );
+
+        barsContainer.replaceChildren();
+
+        const errorMessage = document.createElement('div');
+
+        errorMessage.className = 'trend-empty';
+
+        errorMessage.textContent =
+            'Unable to load attendance overview.';
+
+        barsContainer.appendChild(errorMessage);
+
+
+        const averageDisplay = document.getElementById(
+            'weeklyAttendanceAverage'
+        );
+
+        if (averageDisplay) {
+            averageDisplay.textContent = '—';
+        }
+
+        const noteDisplay = document.getElementById(
+            'attendanceOverviewNote'
+        );
+
+        if (noteDisplay) {
+            noteDisplay.textContent = 'Attendance data unavailable';
+        }
+    }
+}
   const statsGrid = document.querySelector('.stats-grid');
 
   if (!statsGrid || !window.FaceTrackAPI) return;
@@ -222,6 +451,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
       // Update recent attendance
       updateRecentAttendance(attendance);
+      await loadAttendanceOverview();
 
       showMessage('Dashboard successfully connected to the database.');
 

@@ -3,13 +3,15 @@
 The service adapts DataFrames into JSON-friendly structures for the browser.
 """
 
-from datetime import date
+from datetime import date, timedelta
 from typing import Any, Dict, List, Optional
 
 import pandas as pd
 
 import db
 import reports
+
+import config
 
 
 def _load_attendance(
@@ -242,3 +244,135 @@ def export_report_csv(
         filename = reports.csv_filename(date.today().isoformat())
 
     return csv_bytes, filename
+
+
+
+def get_attendance_overview(
+    start_date: str,
+    end_date: str
+) -> Dict[str, Any]:
+    """
+    Calculate daily attendance rates for a selected date range.
+
+    Attendance rate:
+        Unique students with attendance records /
+        Students with completed biometric enrollment * 100.
+
+    Multiple attendance sessions for one student on the same
+    day count as one attending student.
+
+    Average rate is calculated over elapsed days with at
+    least one recorded attendance entry.
+    """
+
+    start = date.fromisoformat(start_date)
+    end = date.fromisoformat(end_date)
+
+    if start > end:
+        raise ValueError("Start date cannot be later than end date.")
+
+    # Retrieve currently registered students.
+    persons = db.list_persons()
+
+    # Only students with completed biometric enrollment
+    # are included in the attendance-rate denominator.
+    if not persons.empty:
+        samples = pd.to_numeric(
+            persons["samples"],
+            errors="coerce"
+        ).fillna(0)
+
+        eligible_students = int(
+            (samples >= config.MIN_SAMPLES).sum()
+        )
+    else:
+        eligible_students = 0
+
+    # Retrieve attendance through the existing reporting layer.
+    attendance = _load_attendance(
+        start_date=start_date,
+        end_date=end_date
+    )
+
+    # Count unique students per day.
+    daily_counts = {}
+
+    if not attendance.empty:
+
+        scan_dates = pd.to_datetime(
+            attendance["scanned_at"],
+            errors="coerce"
+        ).dt.date
+
+        student_column = (
+            "person_id"
+            if "person_id" in attendance.columns
+            else "student_no"
+        )
+
+        daily_students = pd.DataFrame({
+            "day": scan_dates,
+            "student": attendance[student_column]
+        })
+
+        daily_students = daily_students.dropna(
+            subset=["day", "student"]
+        ).drop_duplicates(
+            subset=["day", "student"]
+        )
+
+        grouped = daily_students.groupby("day")["student"].nunique()
+
+        daily_counts = grouped.to_dict()
+
+    # Produce one entry for every date in the requested range.
+    days = []
+    active_rates = []
+
+    current_day = start
+    today = date.today()
+
+    while current_day <= end:
+
+        attended = int(daily_counts.get(current_day, 0))
+
+        if eligible_students:
+            rate = min(
+                100.0,
+                (attended / eligible_students) * 100
+            )
+        else:
+            rate = 0.0
+
+        rate = round(rate, 1)
+
+        days.append({
+            "date": current_day.isoformat(),
+            "label": current_day.strftime("%a"),
+            "attended_students": attended,
+            "rate": rate,
+            "is_future": current_day > today
+        })
+
+        # Do not include future days or days without recorded activity
+        # in the average.
+        if current_day <= today and attended > 0:
+            active_rates.append(rate)
+
+        current_day += timedelta(days=1)
+
+    average_rate = (
+        round(sum(active_rates) / len(active_rates), 1)
+        if active_rates else 0.0
+    )
+
+    return {
+        "start_date": start_date,
+        "end_date": end_date,
+        "eligible_students": eligible_students,
+        "registered_students": len(persons),
+        "average_rate": average_rate,
+        "active_days": len(active_rates),
+        "days": days
+    }
+
